@@ -30,6 +30,9 @@ test-web: web-server
 test-persistence: server
 	python3 ./tests/persistence_test.py
 
+test-protocol: server
+	python3 ./tests/protocol_test.py
+
 test-load: server
 	python3 ./tests/load_test.py --voters 1000
 
