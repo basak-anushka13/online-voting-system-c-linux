@@ -48,14 +48,14 @@ class ServerTests(unittest.TestCase):
 
     def test_registration_login_age_and_region(self):
         s, f = self.session()
-        self.assertTrue(self.send(f, "REGISTER adult1 25 North").startswith("OK"))
+        self.assertTrue(self.send(f, "REGISTER adult1 25 North Adult DEMO-adult1").startswith("OK"))
         self.assertTrue(self.send(f, "VOTE C001").startswith("OK"))
         f.close(); s.close()
         s, f = self.session()
-        self.assertTrue(self.send(f, "REGISTER minor1 17 South").startswith("OK"))
+        self.assertTrue(self.send(f, "REGISTER minor1 17 South Minor DEMO-minor1").startswith("OK"))
         self.assertTrue(self.send(f, "VOTE C003").startswith("ERROR"))
         f.close(); s.close()
-        self.assertTrue(self.send_new("AUTH nope 22 North").startswith("ERROR"))
+        self.assertTrue(self.send_new("AUTH nope 22 North DEMO-nope").startswith("ERROR"))
 
     def send_new(self, cmd):
         s, f = self.session()
@@ -65,7 +65,7 @@ class ServerTests(unittest.TestCase):
 
     def test_duplicate_and_region_restrictions(self):
         s, f = self.session()
-        self.assertTrue(self.send(f, "REGISTER voter2 30 South").startswith("OK"))
+        self.assertTrue(self.send(f, "REGISTER voter2 30 South Voter DEMO-voter2").startswith("OK"))
         self.assertTrue(self.send(f, "VOTE C001").startswith("ERROR"))
         self.assertTrue(self.send(f, "VOTE C003").startswith("OK"))
         self.assertTrue(self.send(f, "VOTE C004").startswith("ERROR"))
@@ -75,7 +75,7 @@ class ServerTests(unittest.TestCase):
         def one_vote(i):
             s, f = self.session()
             try:
-                a = self.send(f, f"REGISTER bulk{i} 20 North")
+                a = self.send(f, f"REGISTER bulk{i} 20 North Bulk DEMO-bulk{i}")
                 v = self.send(f, "VOTE C001")
                 return a.startswith("OK") and v.startswith("OK")
             finally:
