@@ -75,7 +75,9 @@ def main() -> int:
         try:
             with session(port) as stream:
                 assert command(stream, "REGISTER PERSISTENCE-TEST 32 North Persist DEMO-PERSISTENCE-TEST").startswith("OK")
-                first_vote = command(stream, "VOTE C001 retry-req-0001")\n                assert first_vote.startswith("OK")\n                receipt = first_vote.split("RECEIPT=", 1)[1]
+                first_vote = command(stream, "VOTE C001 retry-req-0001")
+                assert first_vote.startswith("OK")
+                receipt = first_vote.split("RECEIPT=", 1)[1]
         finally:
             stop_server(first)
 
@@ -83,7 +85,10 @@ def main() -> int:
         try:
             with session(port) as stream:
                 assert command(stream, "AUTH PERSISTENCE-TEST 32 North DEMO-PERSISTENCE-TEST").startswith("OK")
-                retry = command(stream, "VOTE C001 retry-req-0001")\n                assert retry.startswith("OK Vote already recorded") and receipt in retry, "same request must return prior success and same receipt"\n                assert "receipt_status=RECORDED" in command(stream, f"VERIFY {receipt}")\n                assert command(stream, "MYVOTE") == "RESULT participation=RECORDED"
+                retry = command(stream, "VOTE C001 retry-req-0001")
+                assert retry.startswith("OK Vote already recorded") and receipt in retry, "same request must return prior success and same receipt"
+                assert "receipt_status=RECORDED" in command(stream, f"VERIFY {receipt}")
+                assert command(stream, "MYVOTE") == "RESULT participation=RECORDED"
                 assert command(stream, "VOTE C002 retry-req-0001").startswith("ERROR"), "request ID reuse with another candidate must fail"
                 assert command(stream, "VOTE C001 another-req-0002").startswith("ERROR"), "new request must not permit second vote"
                 stats = command(stream, "STATS")
