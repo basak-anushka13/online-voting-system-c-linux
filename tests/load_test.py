@@ -123,12 +123,21 @@ def main() -> int:
             elapsed = time.monotonic() - started
 
             with connect(host, port) as (_, stream):
+                roster = command(stream, "CANDIDATES")
+                if "TOTAL_CANDIDATES=70" not in roster:
+                    raise AssertionError(f"expected exactly 70 candidates, got: {roster}")
+                candidate_rows = [line for line in roster.splitlines()
+                                  if line.startswith("CANDIDATE ")]
+                if len(candidate_rows) != 70:
+                    raise AssertionError(
+                        f"candidate roster contains {len(candidate_rows)} entries, expected 70"
+                    )
                 stats = command(stream, "STATS")
                 if f"TOTAL_VOTES_CAST={args.voters}" not in stats:
                     raise AssertionError(f"vote count mismatch: {stats}")
                 if f"TOTAL_REGISTERED_VOTERS={args.voters}" not in stats:
                     raise AssertionError(f"voter count mismatch: {stats}")
-                print("PASS: exactly 70 candidates")
+                print("PASS: exactly 70 candidates (verified from server response)")
                 print(f"PASS: {args.voters} synthetic registrations and votes")
                 print(f"PASS: {args.voters} duplicate-vote rejections")
                 print("PASS: exact registration and vote totals")
