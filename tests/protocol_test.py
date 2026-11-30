@@ -48,7 +48,7 @@ def main():
                 assert cmd(s,"VOTE C003") .startswith("ERROR"), "wrong constituency must be rejected"
                 # Send one command in multiple TCP segments; TCP is a byte stream, not message-framed.
                 s.sendall(b"VOTE "); time.sleep(.02); s.sendall(b"C001 proto-request-1\n")
-                vote=s.makefile("rb",buffering=0).readline().decode().strip()
+                vote=read_line(s)
                 assert vote.startswith("OK Vote recorded RECEIPT="), vote
                 receipt=vote.split("RECEIPT=",1)[1]
                 assert cmd(s,"MYVOTE")=="RESULT participation=RECORDED"
@@ -59,7 +59,7 @@ def main():
             # Oversized line is rejected and the connection is closed.
             with socket.create_connection(("127.0.0.1",port),timeout=3) as s:
                 s.sendall(b"X"*2048+b"\n")
-                assert s.makefile("rb",buffering=0).readline().startswith(b"ERROR Command too long")
+                assert read_line(s).startswith("ERROR Command too long")
         finally:
             p.terminate(); p.wait(timeout=5)
         # Poll closed before request: registration succeeds, vote is rejected.
