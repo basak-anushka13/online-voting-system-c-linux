@@ -1047,7 +1047,7 @@ int main(int argc, char **argv) {
     if (!bind_env || !*bind_env)
         bind_env = "127.0.0.1";
     if (inet_pton(AF_INET, bind_env, &a.sin_addr) != 1) {
-        fprintf(stderr, "invalid VOTING_BIND_ADDRESS\\n");
+        fprintf(stderr, "invalid VOTING_BIND_ADDRESS\n");
         close(listen_fd);
         sqlite3_close(db);
         return 2;
