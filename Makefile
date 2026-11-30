@@ -5,7 +5,7 @@ LDLIBS ?= -pthread
 WEB_LIBS ?= -lsqlite3 -lcrypto
 TLS_LIBS ?= -lssl -lcrypto
 
-.PHONY: all clean rebuild test test-c test-web test-persistence test-load test-protocol test-scenario test-tls test-client run-server run-client run-web
+.PHONY: all clean rebuild test test-c test-web test-persistence test-load test-protocol test-scenario test-tls test-client demo-cert run-server run-client run-web run-tls run-tls-client run-https
 
 all: server client web-server tls-gateway
 
@@ -60,7 +60,20 @@ run-client: client
 	./client 127.0.0.1 8080
 
 run-web: web-server
-	./web-server 8080
+	VOTING_BIND_ADDRESS=127.0.0.1 ./web-server 8081
+
+demo-cert:
+	mkdir -p certs
+	@if [ ! -f certs/demo.crt ] || [ ! -f certs/demo.key ]; then openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/demo.key -out certs/demo.crt -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"; chmod 600 certs/demo.key; fi
+
+run-tls: tls-gateway demo-cert
+	./tls-gateway 8443 127.0.0.1 8080 certs/demo.crt certs/demo.key
+
+run-tls-client: client demo-cert
+	VOTING_TLS_CA=certs/demo.crt ./client localhost 8443
+
+run-https: tls-gateway demo-cert
+	./tls-gateway 8444 127.0.0.1 8081 certs/demo.crt certs/demo.key
 
 rebuild: clean all
 
