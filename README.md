@@ -278,13 +278,15 @@ Only run that command if `demo-data/` contains disposable test data you want to 
 
 ## 8. Optional HTTPS/HTTP demo — short commands
 
-Stop the TCP server first if it is still running. The HTTP demo uses port 8081.
+The HTTP demo uses port 8081, so it can run alongside the TCP demo on port 8080.
 
-In **Terminal 1**, start the HTTP server with a demo admin secret:
+In **Terminal 1**, start the HTTP server:
 
 ```bash
-VOTING_ADMIN_TOKEN="Use-A-Different-Long-Random-Demo-Secret-123" make run-web
+make run-web
 ```
+
+For this localhost demo, the Makefile supplies a demo-only admin token automatically. You can override it by setting `VOTING_ADMIN_TOKEN` before running the command.
 
 In **Terminal 2**, start HTTPS:
 
