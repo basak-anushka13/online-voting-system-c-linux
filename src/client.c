@@ -152,9 +152,11 @@ int main(int argc, char **argv) {
                 break;
             }
             for (long i = 0; i < count; i++) {
-                got = read_line(fd, response, sizeof response);
+                got = read_line(fd, tls, response, sizeof response);
                 if (got <= 0) {
                     fprintf(stderr, "Incomplete candidate list from server\n");
+                    if (tls) { SSL_shutdown(tls); SSL_free(tls); }
+                    if (tls_context) SSL_CTX_free(tls_context);
                     close(fd);
                     return 1;
                 }
@@ -172,7 +174,7 @@ int main(int argc, char **argv) {
             }
             long remaining = candidates + regions + (closed ? candidates : 1);
             for (long i = 0; i < remaining; i++) {
-                got = read_line(fd, response, sizeof response);
+                got = read_line(fd, tls, response, sizeof response);
                 if (got <= 0) {
                     fprintf(stderr, "Incomplete report from server\n");
                     close(fd);
@@ -184,6 +186,8 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "QUIT", 4))
             break;
     }
+    if (tls) { SSL_shutdown(tls); SSL_free(tls); }
+    if (tls_context) SSL_CTX_free(tls_context);
     close(fd);
     return 0;
 }
