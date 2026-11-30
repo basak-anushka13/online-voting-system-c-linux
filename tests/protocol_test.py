@@ -20,9 +20,19 @@ def start(port, data_dir, opened, closed):
         except OSError: time.sleep(.05)
     p.terminate(); raise TimeoutError("server startup timeout")
 
+def read_line(sock):
+    data=bytearray()
+    while True:
+        part=sock.recv(1)
+        if not part:
+            raise RuntimeError("server closed before newline")
+        data.extend(part)
+        if part==b"\\n":
+            return data.decode().strip()
+
 def cmd(s, value):
-    s.sendall((value+"\n").encode("ascii"))
-    return s.makefile("rb",buffering=0).readline().decode().strip()
+    s.sendall((value+"\\n").encode("ascii"))
+    return read_line(s)
 
 def main():
     now=int(time.time())
