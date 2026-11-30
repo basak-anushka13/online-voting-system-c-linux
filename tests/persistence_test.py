@@ -81,6 +81,10 @@ def main() -> int:
         finally:
             stop_server(first)
 
+        # Simulate a process crash during the final append to each ledger.
+        for ledger in ("voters.csv", "votes.csv"):
+            with (Path(env["VOTING_DATA_DIR"]) / ledger).open("ab") as handle:
+                handle.write(b"V1,INCOMPLETE-CRASH-RECORD")
         second = start_server(port, env, now - 5, now + 600)
         try:
             with session(port) as stream:
@@ -91,9 +95,11 @@ def main() -> int:
                 assert command(stream, "MYVOTE") == "RESULT participation=RECORDED"
                 assert command(stream, "VOTE C002 retry-req-0001").startswith("ERROR"), "request ID reuse with another candidate must fail"
                 assert command(stream, "VOTE C001 another-req-0002").startswith("ERROR"), "new request must not permit second vote"
+                assert command(stream, "REGISTER PERSISTENCE-SECOND 29 North Second DEMO-PERSISTENCE-SECOND").startswith("OK")
+                assert command(stream, "VOTE C002 second-request").startswith("OK")
                 stats = command(stream, "STATS")
-                assert "TOTAL_VOTES_CAST=1" in stats, stats
-                assert "TOTAL_REGISTERED_VOTERS=1" in stats, stats
+                assert "TOTAL_VOTES_CAST=2" in stats, stats
+                assert "TOTAL_REGISTERED_VOTERS=2" in stats, stats
             print("PASS: voter registration survives restart")
             print("PASS: recorded vote survives restart")
             print("PASS: same request ID safely returns original success and same receipt after restart")
@@ -101,7 +107,7 @@ def main() -> int:
             print("PASS: voter can verify own participation status")
             print("PASS: request ID cannot be reused for a different candidate")
             print("PASS: new request ID cannot bypass one-vote rule")
-            print("PASS: totals remain consistent after restart")
+            print("PASS: incomplete crash tails are truncated before new records are appended")\n            print("PASS: a new voter can register and vote after crash-tail recovery")\n            print("PASS: totals remain consistent after restart")
             audit = (Path(env["VOTING_DATA_DIR"]) / "audit.log").read_text()
             assert "event=vote" in audit and "ip=127.0.0.1" in audit and "retry-req-0001" in audit
             print("PASS: UTC audit records include peer IP and vote request ID")
