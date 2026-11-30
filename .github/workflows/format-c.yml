@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - style/format-c-source-files
+      - feature/tls-gateway
 
 permissions:
   contents: write
@@ -15,7 +16,7 @@ jobs:
       - name: Check out branch
         uses: actions/checkout@v4
         with:
-          ref: style/format-c-source-files
+          ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install clang-format
@@ -33,7 +34,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add src/client.c src/server.c src/web_server.c include/voting_common.h
             git commit -m "Apply consistent clang-format style"
-            git push origin HEAD:style/format-c-source-files
+            git push origin HEAD:$GITHUB_REF_NAME
           fi
 
       - name: Build and run test suite
