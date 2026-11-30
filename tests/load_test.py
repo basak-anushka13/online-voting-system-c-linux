@@ -105,15 +105,25 @@ def main() -> int:
                 region = REGIONS[index % len(REGIONS)]
                 candidate_id = SEEDED_CANDIDATES[region]
                 with connect(host, port) as (_, stream):
-                    registered = command(stream, f"REGISTER LOAD{index:06d} 25 {region}")
+                    registered = command(stream, f"REGISTER LOAD{index:06d} 25 {region} Voter{index:06d} DEMO-LOAD{index:06d}")
                     if not registered.startswith("OK"):
                         raise AssertionError(f"registration failed: {registered}")
-                    accepted = command(stream, f"VOTE {candidate_id}")
+                    request_id = f"load-request-{index:06d}"
+                    accepted = command(stream, f"VOTE {candidate_id} {request_id}")
                     if not accepted.startswith("OK"):
                         raise AssertionError(f"valid vote failed: {accepted}")
-                    duplicate = command(stream, f"VOTE {candidate_id}")
+                    retry = command(stream, f"VOTE {candidate_id} {request_id}")
+                    if not retry.startswith("OK Vote already recorded"):
+                        raise AssertionError(f"same-request retry failed: {retry}")
+                    duplicate = command(stream, f"VOTE {candidate_id} new-{request_id}")
                     if not duplicate.startswith("ERROR"):
-                        raise AssertionError(f"duplicate vote was not rejected: {duplicate}")
+                        raise AssertionError(f"new request bypassed one-vote rule: {duplicate}")
+                    receipt = accepted.split("RECEIPT=", 1)[1]
+                    verified = command(stream, f"VERIFY {receipt}")
+                    if "receipt_status=RECORDED" not in verified:
+                        raise AssertionError(f"receipt verification failed: {verified}")
+                    if "participation=RECORDED" not in command(stream, "MYVOTE"):
+                        raise AssertionError("voter participation status was not recorded")
 
             started = time.monotonic()
             with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -137,7 +147,8 @@ def main() -> int:
                     raise AssertionError(f"voter count mismatch: {stats}")
                 print("PASS: exactly 70 candidates (verified from server response)")
                 print(f"PASS: {args.voters} synthetic registrations and votes")
-                print(f"PASS: {args.voters} duplicate-vote rejections")
+                print(f"PASS: {args.voters} retry acknowledgements and duplicate-vote rejections")
+                print(f"PASS: {args.voters} independently checked demo receipts and participation records")
                 print("PASS: exact registration and vote totals")
                 print(f"Elapsed voting workload: {elapsed:.2f}s")
                 print("PASS: isolated temporary data; normal repository data untouched")
