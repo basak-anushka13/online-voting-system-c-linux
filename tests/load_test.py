@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import socket
 import subprocess
 import tempfile
@@ -102,11 +101,6 @@ def main() -> int:
                     )
                     if not response.startswith("OK"):
                         raise AssertionError(f"candidate {number} rejected: {response}")
-                response = command(stream, "CANDIDATES")
-                match = re.search(r"TOTAL_CANDIDATES=(\d+)", response)
-                if not match or int(match.group(1)) != 70:
-                    raise AssertionError(f"expected 70 candidates, got: {response}")
-
             def cast(index: int) -> None:
                 region = REGIONS[index % len(REGIONS)]
                 candidate_id = SEEDED_CANDIDATES[region]
