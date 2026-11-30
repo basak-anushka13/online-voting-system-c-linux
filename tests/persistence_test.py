@@ -107,7 +107,9 @@ def main() -> int:
             print("PASS: voter can verify own participation status")
             print("PASS: request ID cannot be reused for a different candidate")
             print("PASS: new request ID cannot bypass one-vote rule")
-            print("PASS: incomplete crash tails are truncated before new records are appended")\n            print("PASS: a new voter can register and vote after crash-tail recovery")\n            print("PASS: totals remain consistent after restart")
+            print("PASS: incomplete crash tails are truncated before new records are appended")
+            print("PASS: a new voter can register and vote after crash-tail recovery")
+            print("PASS: totals remain consistent after restart")
             audit = (Path(env["VOTING_DATA_DIR"]) / "audit.log").read_text()
             assert "event=vote" in audit and "ip=127.0.0.1" in audit and "retry-req-0001" in audit
             print("PASS: UTC audit records include peer IP and vote request ID")
