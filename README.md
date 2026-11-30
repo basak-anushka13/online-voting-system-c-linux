@@ -10,7 +10,7 @@ On Ubuntu/Debian Linux, install the build tools and libraries:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential gcc make python3 libsqlite3-dev libssl-dev
+sudo apt install -y build-essential gcc make python3 libsqlite3-dev libssl-dev openssl
 ```
 
 Clone the repository and enter its directory:
@@ -39,7 +39,8 @@ The build creates these executables:
 
 - `server` — C TCP voting server.
 - `client` — C TCP command-line client.
-- `web-server` — optional C HTTP/SQLite demo server.
+- `web-server` — optional C HTTP/SQLite demo server (loopback backend).
+- `tls-gateway` — OpenSSL TLS 1.2+ gateway for TCP or HTTP backend connections.
 
 ## 3. Run the automated tests first
 
@@ -49,7 +50,7 @@ Run the full test suite:
 make test
 ```
 
-This includes C integration tests, HTTP API tests, persistence/restart tests, TCP protocol tests, the 70-candidate/120-vote acceptance scenario and a 1,000-synthetic-voter load test.
+This includes C integration tests, HTTP API tests, persistence/restart tests, TCP protocol tests, the 70-candidate/120-vote acceptance scenario, a 1,000-synthetic-voter load test and TLS gateway/certificate-validation tests.
 
 You can also run individual test groups:
 
@@ -60,6 +61,7 @@ make test-persistence
 make test-protocol
 make test-scenario
 make test-load
+make test-tls
 ```
 
 For a larger synthetic load test:
@@ -82,7 +84,7 @@ CLOSE=$((OPEN + 3600))
 ./server 8080 "$OPEN" "$CLOSE"
 ```
 
-Keep this terminal running. You should see a message similar to:
+The TCP backend binds to `127.0.0.1` by default so external clients must use the TLS gateway below. Keep this terminal running. You should see a message similar to:
 
 ```text
 Voting demo listening on 8080; poll [<open-time>,<close-time>]
@@ -101,13 +103,32 @@ The first run creates the `demo-data/` directory and seeds six example candidate
 
 The poll is open only between the supplied opening and closing timestamps. Keep the server running while using the client.
 
-## 5. Connect using the C client
+## 5. Enable TLS and connect using the C client
 
-Open **Terminal 2**, go to the same repository directory, and run:
+For a local demonstration, create a self-signed certificate with both localhost names. Do not use this development certificate for a public deployment:
 
 ```bash
-./client 127.0.0.1 8080
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout certs/demo.key -out certs/demo.crt -days 365 \
+  -subj "/CN=localhost" \
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+chmod 600 certs/demo.key
 ```
+
+Open **Terminal 2** and start the TLS gateway. It accepts TLS connections and forwards decrypted traffic to the loopback-only TCP backend:
+
+```bash
+./tls-gateway 8443 127.0.0.1 8080 certs/demo.crt certs/demo.key
+```
+
+Open **Terminal 3** and connect with certificate verification enabled:
+
+```bash
+VOTING_TLS_CA=certs/demo.crt ./client localhost 8443
+```
+
+The client verifies the certificate chain and hostname before sending voter or admin data. It prints the negotiated TLS version. If `VOTING_TLS_CA` is not set, the client uses plaintext mode; use that only for local tests. The backend listens on loopback by default, preventing remote clients from bypassing the TLS gateway.
 
 You should see `Connected` and the supported command list. Enter one command per line.
 
@@ -260,14 +281,20 @@ Only run that command if `demo-data/` contains disposable test data you want to 
 
 ## 8. Run the optional HTTP/SQLite demo server
 
-The HTTP server is a separate executable from the TCP server. It requires a strong admin secret of 32–255 characters:
+The HTTP server is a separate executable from the TCP server. It requires a strong admin secret of 32–255 characters and binds to loopback by default:
 
 ```bash
 export VOTING_ADMIN_TOKEN="Use-A-Different-Long-Random-Demo-Secret-123"
-./web-server 8081
+VOTING_BIND_ADDRESS=127.0.0.1 ./web-server 8081
 ```
 
-Then open `http://127.0.0.1:8081` in your browser. Keep it on localhost for this demo; HTTP is not encrypted. Stop it with `Ctrl+C`.
+In another terminal, expose the HTTP backend through the TLS gateway:
+
+```bash
+./tls-gateway 8444 127.0.0.1 8081 certs/demo.crt certs/demo.key
+```
+
+Open `https://localhost:8444` in your browser. Since this is a self-signed local certificate, trust/import `certs/demo.crt` in your browser for the demo. The gateway enforces TLS 1.2 or newer. Stop each process with `Ctrl+C`.
 
 ## 9. Data structures and design
 
@@ -291,5 +318,5 @@ The acceptance scenario verifies exactly 70 candidate records and 120 synthetic 
 - Constituency is checked against the region supplied in this demo registry and the candidate roster. It is not independently verified against an official electoral roll.
 - IP addresses are network diagnostics, not identity or residence verification.
 - The TCP ledger stores voter ID and candidate choice together for audit/recovery, so it is not a secret-ballot implementation. The receipt does not make the ledger anonymous.
-- TCP and HTTP are unencrypted. Do not expose them to the internet or use real voter data.
-- The prototype is not failsafe, certified, legally valid or suitable for a real election.
+- The TCP and HTTP backend listeners bind to loopback by default. The optional TLS gateway provides TLS 1.2+ with server-certificate and hostname verification for the C TCP client; browsers verify the HTTPS gateway certificate. Use a CA-issued certificate for real deployments, keep private keys secret, and do not expose backend ports.
+- The TLS gateway is a transport-security demonstration, not a substitute for a full production security review. The prototype is not failsafe, certified, legally valid or suitable for a real election.
