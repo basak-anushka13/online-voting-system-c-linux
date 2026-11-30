@@ -3,7 +3,7 @@ CFLAGS ?= -D_GNU_SOURCE -std=c11 -Wall -Wextra -Wpedantic -O2 -pthread -Iinclude
 LDLIBS ?= -pthread
 WEB_LIBS ?= -lsqlite3 -lcrypto
 
-.PHONY: all clean test test-c test-web run-server run-client run-web
+.PHONY: all clean test test-c test-web test-persistence test-load run-server run-client run-web
 
 all: server client web-server
 
@@ -27,7 +27,13 @@ test-c: all integration-test
 test-web: web-server
 	python3 ./scripts/test_web.py
 
-test: test-c test-web
+test-persistence: server
+	python3 ./tests/persistence_test.py
+
+test-load: server
+	python3 ./tests/load_test.py --voters 100
+
+test: test-c test-web test-persistence test-load
 
 run-server: server
 	./server 8080
