@@ -32,7 +32,7 @@ def session(port: int):
 
 
 def command(stream, text: str) -> str:
-    stream.write((text + "\\n").encode("ascii"))
+    stream.write((text + "\n").encode("ascii"))
     result = stream.readline()
     if not result:
         raise RuntimeError(f"no response for {text}")
