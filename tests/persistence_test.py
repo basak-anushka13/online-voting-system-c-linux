@@ -74,16 +74,16 @@ def main() -> int:
         first = start_server(port, env, now - 5, now + 600)
         try:
             with session(port) as stream:
-                assert command(stream, "REGISTER PERSISTENCE-TEST 32 North").startswith("OK")
-                assert command(stream, "VOTE C001 retry-req-0001").startswith("OK")
+                assert command(stream, "REGISTER PERSISTENCE-TEST 32 North Persist DEMO-PERSISTENCE-TEST").startswith("OK")
+                first_vote = command(stream, "VOTE C001 retry-req-0001")\n                assert first_vote.startswith("OK")\n                receipt = first_vote.split("RECEIPT=", 1)[1]
         finally:
             stop_server(first)
 
         second = start_server(port, env, now - 5, now + 600)
         try:
             with session(port) as stream:
-                assert command(stream, "AUTH PERSISTENCE-TEST 32 North").startswith("OK")
-                assert command(stream, "VOTE C001 retry-req-0001").startswith("OK Vote already recorded"), "same request must return prior success"
+                assert command(stream, "AUTH PERSISTENCE-TEST 32 North DEMO-PERSISTENCE-TEST").startswith("OK")
+                retry = command(stream, "VOTE C001 retry-req-0001")\n                assert retry.startswith("OK Vote already recorded") and receipt in retry, "same request must return prior success and same receipt"\n                assert "receipt_status=RECORDED" in command(stream, f"VERIFY {receipt}")\n                assert command(stream, "MYVOTE") == "RESULT participation=RECORDED"
                 assert command(stream, "VOTE C002 retry-req-0001").startswith("ERROR"), "request ID reuse with another candidate must fail"
                 assert command(stream, "VOTE C001 another-req-0002").startswith("ERROR"), "new request must not permit second vote"
                 stats = command(stream, "STATS")
@@ -91,7 +91,7 @@ def main() -> int:
                 assert "TOTAL_REGISTERED_VOTERS=1" in stats, stats
             print("PASS: voter registration survives restart")
             print("PASS: recorded vote survives restart")
-            print("PASS: same request ID safely returns original success after restart")
+            print("PASS: same request ID safely returns original success and same receipt after restart")\n            print("PASS: receipt can be independently checked without revealing candidate")\n            print("PASS: voter can verify own participation status")
             print("PASS: request ID cannot be reused for a different candidate")
             print("PASS: new request ID cannot bypass one-vote rule")
             print("PASS: totals remain consistent after restart")
