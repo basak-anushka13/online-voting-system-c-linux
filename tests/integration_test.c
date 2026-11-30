@@ -76,7 +76,7 @@ static void *concurrent_voter(void *arg) {
     char cmd[128], response[RESPONSE_SIZE];
     int fd = connect_server();
     if (fd < 0) return (void *)1;
-    snprintf(cmd, sizeof cmd, "REGISTER ctest%ld 22 North", id);
+    snprintf(cmd, sizeof cmd, "REGISTER ctest%ld 22 North Tester DEMO-ctest%ld", id, id);
     int failed = command(fd, cmd, response, sizeof response) != 0 || strncmp(response, "OK", 2) != 0;
     if (!failed) failed = command(fd, "VOTE C001", response, sizeof response) != 0 || strncmp(response, "OK", 2) != 0;
     close(fd);
@@ -89,27 +89,31 @@ int main(int argc, char **argv) {
 
     int fd = connect_server();
     if (fd < 0) { fprintf(stderr, "Cannot connect to test server\n"); return EXIT_FAILURE; }
-    expect(fd, "registration", "REGISTER ctest_adult 25 North", "OK");
-    expect(fd, "eligible voter can vote", "VOTE C001", "OK");
-    expect(fd, "duplicate vote prevented", "VOTE C002", "ERROR");
+    expect(fd, "registration", "REGISTER ctest_adult 25 North Adult DEMO-ctest_adult", "OK");
+    expect(fd, "eligible voter can vote", "VOTE C001 ctest-adult-request", "OK");
+    expect(fd, "participation challenge status", "MYVOTE", "RESULT participation=RECORDED");
+    expect(fd, "unexpected hidden network fields rejected", "VOTE C002 hidden-extra", "ERROR");
+    expect(fd, "duplicate vote prevented", "VOTE C002 second-request", "ERROR");
     close(fd);
 
     fd = connect_server();
     if (fd < 0) return EXIT_FAILURE;
-    expect(fd, "minor registration fixture", "REGISTER ctest_minor 17 South", "OK");
+    expect(fd, "minor registration fixture", "REGISTER ctest_minor 17 South Minor DEMO-ctest_minor", "OK");
     expect(fd, "age restriction", "VOTE C003", "ERROR");
+    expect(fd, "incorrect demo verification rejected", "REGISTER badverify 24 North Wrong WRONG-CODE", "ERROR");
+    expect(fd, "extra registration payload rejected", "REGISTER extra 24 North Name DEMO-extra injected", "ERROR");
     close(fd);
 
     fd = connect_server();
     if (fd < 0) return EXIT_FAILURE;
-    expect(fd, "region voter registration", "REGISTER ctest_region 30 North", "OK");
+    expect(fd, "region voter registration", "REGISTER ctest_region 30 North Region DEMO-ctest_region", "OK");
     expect(fd, "candidate region restriction", "VOTE C003", "ERROR");
     expect(fd, "same-region candidate allowed", "VOTE C002", "OK");
     close(fd);
 
     fd = connect_server();
     if (fd < 0) return EXIT_FAILURE;
-    expect(fd, "login validation", "AUTH ctest_adult 25 North", "OK");
+    expect(fd, "login validation", "AUTH ctest_adult 25 North DEMO-ctest_adult", "OK");
     close(fd);
 
     pthread_t workers[WORKERS];
