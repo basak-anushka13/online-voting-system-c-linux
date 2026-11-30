@@ -40,7 +40,7 @@ test-load: server
 test-scenario: server
 	python3 ./tests/load_test.py --voters 120 --workers 16
 
-test: test-c test-web test-persistence test-protocol test-load
+test: test-c test-web test-persistence test-protocol test-scenario test-load
 
 run-server: server
 	./server 8080
