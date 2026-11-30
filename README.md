@@ -18,7 +18,7 @@ make test
 ./client 127.0.0.1 8080
 ```
 
-Commands: `REGISTER <id> <age> <region>`, `AUTH <id> <age> <region>`, `CANDIDATES`, `VOTE <candidate_id>`, `STATUS`, `STATS`, `DASHBOARD`, `REPORT`, `QUIT`.
+Commands: `REGISTER <id> <age> <region>`, `AUTH <id> <age> <region>`, `CANDIDATES`, `VOTE <candidate_id>`, `STATUS`, `STATS`, `DASHBOARD`, `REPORT`, `QUIT`. Candidate roster changes require `ADMIN <token>` first, then `CANDIDATE ADD ...` or `CANDIDATE REMOVE ...`. Set `VOTING_ADMIN_TOKEN` to a strong secret before starting the server; without it, candidate administration is disabled.
 
 REGISTER DEMO-ID-001 30 North
 AUTH DEMO-ID-001 30 North
@@ -31,4 +31,4 @@ VOTE C001
 STATUS
 QUIT
 
-The prototype demonstrates Linux TCP sockets, pthread-per-client concurrency, mutex-protected vote state, append-only persistent records, `fsync`, and audit logs. It is not suitable for real elections: it does not verify Aadhaar or other government identity, use TLS, provide ballot secrecy, or deliver high availability, multi-poll administration, or certified tamper-proof audit. Do not enter real voter data.
+The prototype demonstrates Linux TCP sockets, pthread-per-client concurrency, mutex-protected vote state, append-only persistent records, `fsync`, audit logs, and per-connection admin authentication for candidate roster changes. Candidate administration is disabled unless `VOTING_ADMIN_TOKEN` is configured. The TCP protocol is unencrypted, so use only on a trusted local/demo network; do not expose it to the public internet. It is not suitable for real elections: it does not verify Aadhaar or other government identity, use TLS, provide ballot secrecy, or deliver high availability, multi-poll administration, or certified tamper-proof audit. Do not enter real voter data.
