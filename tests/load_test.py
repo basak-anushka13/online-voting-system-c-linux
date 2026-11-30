@@ -126,12 +126,10 @@ def main() -> int:
                 roster = command(stream, "CANDIDATES")
                 if "TOTAL_CANDIDATES=70" not in roster:
                     raise AssertionError(f"expected exactly 70 candidates, got: {roster}")
-                candidate_rows = [line for line in roster.splitlines()
-                                  if line.startswith("CANDIDATE ")]
-                if len(candidate_rows) != 70:
-                    raise AssertionError(
-                        f"candidate roster contains {len(candidate_rows)} entries, expected 70"
-                    )
+                candidate_rows = [stream.readline().decode("utf-8", errors="replace").strip()
+                                  for _ in range(70)]
+                if any(not line.startswith("CANDIDATE ") for line in candidate_rows):
+                    raise AssertionError("server did not return 70 candidate records")
                 stats = command(stream, "STATS")
                 if f"TOTAL_VOTES_CAST={args.voters}" not in stats:
                     raise AssertionError(f"vote count mismatch: {stats}")
