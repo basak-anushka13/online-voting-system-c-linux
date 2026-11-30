@@ -27,11 +27,11 @@ def read_line(sock):
         if not part:
             raise RuntimeError("server closed before newline")
         data.extend(part)
-        if part==b"\\n":
+        if part==b"\n":
             return data.decode().strip()
 
 def cmd(s, value):
-    s.sendall((value+"\\n").encode("ascii"))
+    s.sendall((value+"\n").encode("ascii"))
     return read_line(s)
 
 def main():
