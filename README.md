@@ -200,128 +200,28 @@ The first run creates the `demo-data/` directory and seeds six example candidate
 
 The poll is open only between the supplied opening and closing timestamps. Keep the server running while using the client.
 
-## 5. Enable TLS and connect using the C client
+## 5. TLS demo — short commands
 
-For a local demonstration, create a self-signed certificate with both localhost names. Do not use this development certificate for a public deployment:
-
-```bash
-mkdir -p certs
-openssl req -x509 -newkey rsa:2048 -nodes \
-  -keyout certs/demo.key -out certs/demo.crt -days 365 \
-  -subj "/CN=localhost" \
-  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
-chmod 600 certs/demo.key
-```
-
-Open **Terminal 2** and start the TLS gateway. It accepts TLS connections and forwards decrypted traffic to the loopback-only TCP backend:
+Keep the normal TCP server running in **Terminal 1**:
 
 ```bash
-./tls-gateway 8443 127.0.0.1 8080 certs/demo.crt certs/demo.key
+make run-server
 ```
 
-Open **Terminal 3** and connect with certificate verification enabled:
+In **Terminal 2**, create a local demo certificate and start the TLS gateway:
 
 ```bash
-VOTING_TLS_CA=certs/demo.crt ./client localhost 8443
+make run-tls
 ```
 
-The client verifies the certificate chain and hostname before sending voter or admin data. It prints the negotiated TLS version. If `VOTING_TLS_CA` is not set, the client uses plaintext mode; use that only for local tests. The backend listens on loopback by default, preventing remote clients from bypassing the TLS gateway.
+In **Terminal 3**, connect using the verified TLS client:
 
-You should see `Connected` and the supported command list. Enter one command per line.
-
-### 5.1 Register a synthetic voter
-
-Example: an eligible voter aged 25 in the North constituency:
-
-```text
-REGISTER DEMO001 25 North Demo_Voter DEMO-DEMO001
+```bash
+make run-tls-client
 ```
 
-Expected response:
+You can now enter normal client commands such as `STATUS`, `CANDIDATES`, and `QUIT`. The certificate is created automatically the first time. These commands use a self-signed certificate for localhost testing only.
 
-```text
-OK Registered and authenticated
-```
-
-Registration also authenticates the voter on that client connection.
-
-The demo verification code format is `DEMO-<voter_id>`. For example, voter `DEMO001` uses `DEMO-DEMO001`. This is deliberately predictable mock data for testing; it is not Aadhaar, an OTP, or real identity verification.
-
-### 5.2 List candidates
-
-```text
-CANDIDATES
-```
-
-The client prints the candidate list. A North voter can vote for C001 or C002; a South voter can vote for C003 or C004, and so on.
-
-### 5.3 Cast a vote
-
-The voter must select a candidate from their registered constituency. Include a unique request ID:
-
-```text
-VOTE C001 demo001-vote-request-001
-```
-
-Expected response begins with:
-
-```text
-OK Vote recorded RECEIPT=
-```
-
-Save the full receipt shown in the response. It is needed for the receipt-check demonstration.
-
-### 5.4 Check participation and verify the receipt
-
-```text
-MYVOTE
-VERIFY <paste-the-receipt-returned-by-the-server>
-```
-
-Expected participation response:
-
-```text
-RESULT participation=RECORDED
-```
-
-The receipt check returns its recorded status and cast timestamp without displaying the selected candidate.
-
-### 5.5 Test that a second vote is rejected
-
-Try a different request ID for the same voter:
-
-```text
-VOTE C002 demo001-vote-request-002
-```
-
-Expected: an error indicating that a duplicate vote was rejected. A retry using the **same** request ID and same candidate returns the original successful receipt rather than counting another vote.
-
-### 5.6 Log in again after reconnecting
-
-A new TCP client connection has a new login session. Use the registered details:
-
-```text
-AUTH DEMO001 25 North DEMO-DEMO001
-MYVOTE
-```
-
-### 5.7 View poll status and totals
-
-```text
-STATUS
-STATS
-DASHBOARD
-```
-
-`STATUS` shows whether the poll is active and the configured time window. `STATS` and `DASHBOARD` show totals and candidate/region summaries.
-
-### 5.8 End the client session
-
-```text
-QUIT
-```
-
-This closes the client connection. To stop the server, return to Terminal 1 and press `Ctrl+C`.
 
 ## 6. Add candidates as an administrator (optional)
 
@@ -376,22 +276,30 @@ rm -rf demo-data
 
 Only run that command if `demo-data/` contains disposable test data you want to delete.
 
-## 8. Run the optional HTTP/SQLite demo server
+## 8. Optional HTTPS/HTTP demo — short commands
 
-The HTTP server is a separate executable from the TCP server. It requires a strong admin secret of 32–255 characters and binds to loopback by default:
+Stop the TCP server first if it is still running. The HTTP demo uses port 8081.
 
-```bash
-export VOTING_ADMIN_TOKEN="Use-A-Different-Long-Random-Demo-Secret-123"
-VOTING_BIND_ADDRESS=127.0.0.1 ./web-server 8081
-```
-
-In another terminal, expose the HTTP backend through the TLS gateway:
+In **Terminal 1**, start the HTTP server with a demo admin secret:
 
 ```bash
-./tls-gateway 8444 127.0.0.1 8081 certs/demo.crt certs/demo.key
+VOTING_ADMIN_TOKEN="Use-A-Different-Long-Random-Demo-Secret-123" make run-web
 ```
 
-Open `https://localhost:8444` in your browser. Since this is a self-signed local certificate, trust/import `certs/demo.crt` in your browser for the demo. The gateway enforces TLS 1.2 or newer. Stop each process with `Ctrl+C`.
+In **Terminal 2**, start HTTPS:
+
+```bash
+make run-https
+```
+
+Open this address in your browser:
+
+```text
+https://localhost:8444
+```
+
+The `make run-https` command creates the local certificate automatically if needed. Because it is self-signed, your browser may show a certificate warning; this is expected for the local demo. Do not use these demo certificates for a public deployment. Stop each terminal with `Ctrl+C`.
+
 
 ## 9. Data structures and design
 
