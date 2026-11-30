@@ -1,26 +1,44 @@
 # Design and security notes
 
-This repository is a learning project about Linux sockets, TCP client/server architecture, pthread concurrency, critical sections, file-backed state, audit logging, and automated tests.
+This is a C/Linux networking learning demo, not a real election system.
 
-## Requirement coverage
+## Data model
 
-- Voter registration and login: `REGISTER` persists a demo voter; `AUTH` checks the supplied ID, age, and region against that registry.
-- Eligibility and single vote: age >= 18 is checked at voting time, and the vote ledger plus mutex-protected voter state prevents repeat voting.
-- Poll hours: opening/closing Unix epoch timestamps are server command-line arguments; votes are accepted only in the inclusive active interval.
-- Regions and candidates: demo candidates are defined in `src/server.c`; a voter can vote only for a candidate in their registered region.
-- Counts, participation, analytics: `STATS`, `DASHBOARD`, and `REPORT` include total/active/closed poll counts, registered voters, turnout, candidate totals, region totals/turnout, and live/peak connected clients. After closure they include winner, runner-up, and other candidates.
-- Concurrency and consistency: one pthread per client, shared state protected by a mutex, and vote records are appended and fsynced before in-memory counters are updated.
-- Audit and persistence: voter registrations, votes, and audit records are stored under `VOTING_DATA_DIR` (default `data/`). Voter and vote records are reloaded at startup.
-- Automated checks: C integration tests, HTTP API tests, persistence/restart tests, synthetic concurrent load tests, and a dedicated 70-candidate/120-vote acceptance scenario.
-- Retry safety: TCP `VOTE <candidate_id> <request_id>` persists the request ID with the vote; same-request retries return the prior success after reconnect/restart, and conflicting reuse is rejected.
-- Audit: operational events include UTC timestamps and the TCP peer IP observed for that connection. IP is diagnostic metadata, not proof of identity or constituency.
+- `Voter`: synthetic voter ID, name token, age, constituency/region, demo verification reference, verified flag and voted flag.
+- `Candidate`: ID, name, constituency and aggregate count.
+- `Client`: socket descriptor and peer IP.
+- Fixed arrays are used for up to 10,000 voters and 100 candidates; lookup is linear and protected by a mutex. A production-scale implementation would need indexed persistent storage.
+- Persistent files: `voters.csv`, `votes.csv`, `audit.log` under `VOTING_DATA_DIR`. Append records are fsynced before acknowledging registration/votes.
 
-## Hardening update\n\n- The HTTP demo now refuses to start unless `VOTING_ADMIN_TOKEN` is configured with 32-255 characters. Use a randomly generated secret and keep it out of source control.\n- SQLite is configured for WAL mode with `synchronous=FULL`; secure random generation is checked for session and ballot receipts, and vote commit failures are reported instead of acknowledged.\n- The synthetic TCP load test verifies the complete returned candidate roster contains exactly 70 entries and now runs 1,000 synthetic voters in `make test-load`. The test is configurable up to 9,000 voters.\n- The HTTP regression suite restarts the web process against the same SQLite file, verifies the vote count survives, and checks that a second vote is still rejected.\n\n## Limitations (not a real election system)
+## Implemented demo controls
 
-This is a single-poll, single-process demonstration. The sample voter ID is not a verified government identity, and no Aadhaar service is contacted or stored. The TCP line protocol and HTTP API are not encrypted with TLS. The TCP request-ID retry mechanism improves client recovery but does not protect against storage corruption, disk loss, or multi-server races. The TCP admin token is sent in clear text. Candidate data is compiled into the source. It does not provide a production database, replicated/high-availability deployment, distributed locking, cryptographic ballot secrecy, independent audit, or legally valid election controls. The HTTP demo stores voter participation separately from ballot choices, but shared timestamps and operational metadata mean this is not a cryptographic anonymity guarantee. TCP `votes.csv` still directly associates voter IDs with candidate choices. The audit log is operational logging, not a tamper-proof election record. Do not use it to run a real election or collect real identity data.
+- Poll open/close Unix epoch window; startup rejects non-positive or inverted ranges.
+- Age >= 18 is required (18 is inclusive in India; 17 is rejected).
+- Candidate region must match the voter registry region.
+- Registration/login use a synthetic `DEMO-<voter_id>` code to demonstrate a verification field. This is deterministic mock data, not a real OTP, Aadhaar check, identity proof or electoral-roll lookup.
+- One vote per registered voter is enforced under the process mutex.
+- Client-supplied request IDs make TCP vote retries idempotent across reconnects and clean restarts. Reuse of a request ID with a different candidate is rejected.
+- Each accepted vote receives a random 128-bit receipt. `VERIFY <receipt>` confirms the receipt and cast epoch without disclosing the candidate; authenticated `MYVOTE` reports only whether participation is recorded.
+- Audit events include UTC timestamps and peer IP. IP is diagnostic metadata only; it does not establish identity or constituency.
+- TCP sockets have receive/send timeouts; command parsing rejects unexpected trailing fields and overlong lines.
+- Python scripts generate synthetic voter datasets and exercise positive, negative, concurrency, persistence, retry, receipt, framing and poll-window scenarios.
 
-For a real system, consult election/security experts and applicable laws, use independent certification and audits, and never treat an ID number or this prototype's registration flow as proof of identity.
+## Run tests
 
-## Development branch hardening
+```sh
+make test
+make test-scenario
+python3 tests/load_test.py --voters 5000 --workers 64
+```
 
-The TCP candidate add/remove commands require successful per-connection `ADMIN <token>` authentication. Without a non-empty `VOTING_ADMIN_TOKEN` environment variable, administrative mutations remain disabled. Connection audit events record peer IP addresses and timestamps. The new synthetic load and restart tests use temporary data directories and must not be supplied real voter information.
+## Known limitations
+
+- The demo code is predictable and user-derivable. It does not authenticate a real voter. No Aadhaar number is collected or validated, and no government identity API is called.
+- Region is supplied during demo registration, not proven against a trusted voter roll.
+- TCP and HTTP are plaintext; the TCP admin token can be observed on the network. TLS is required before use beyond an isolated local demo.
+- TCP `votes.csv` directly links voter IDs to candidate choices. The receipt and separate audit log do not provide cryptographic ballot secrecy.
+- Audit logs are operational logs, not tamper-proof or independently certified.
+- fsync and retry IDs improve local recovery but do not protect against disk loss, corruption, partial filesystem failures, multi-host races or malicious administrators.
+- No high availability, independent election audit, legal certification or real-election controls are provided.
+
+Never use real Aadhaar numbers, real voter data or this prototype to conduct an election.
