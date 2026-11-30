@@ -18,3 +18,7 @@ This repository is a learning project about Linux sockets, TCP client/server arc
 This is a single-poll, single-process demonstration. The sample voter ID is not a verified government identity, and no Aadhaar service is contacted or stored. The line protocol is not encrypted or authenticated over TLS. Candidate data is compiled into the source. It does not provide a production database, replicated/high-availability deployment, distributed locking, cryptographic ballot secrecy, independent audit, or legally valid election controls. The audit log is operational logging, not a tamper-proof election record. Do not use it to run a real election or collect real identity data.
 
 For a real system, consult election/security experts and applicable laws, use independent certification and audits, and never treat an ID number or this prototype's registration flow as proof of identity.
+
+## Development branch hardening
+
+The TCP candidate add/remove commands require successful per-connection `ADMIN <token>` authentication. Without a non-empty `VOTING_ADMIN_TOKEN` environment variable, administrative mutations remain disabled. Connection audit events record peer IP addresses and timestamps. The new synthetic load and restart tests use temporary data directories and must not be supplied real voter information.
