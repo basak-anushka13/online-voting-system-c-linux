@@ -31,7 +31,7 @@ test-persistence: server
 	python3 ./tests/persistence_test.py
 
 test-load: server
-	python3 ./tests/load_test.py --voters 100
+	python3 ./tests/load_test.py --voters 1000
 
 test: test-c test-web test-persistence test-load
 
