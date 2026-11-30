@@ -12,3 +12,10 @@ __pycache__/
 /data/audit.log
 /data/voters.csv
 /data/votes.csv
+
+# Local TLS demo credentials (never commit private keys)
+/certs/
+*.key
+/tls-gateway
+/web-server
+/integration-test
