@@ -18,12 +18,15 @@ import socket
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 REGIONS = ("North", "South", "East", "West")
+SEEDED_CANDIDATES = {
+    "North": "C001", "South": "C003", "East": "C005", "West": "C006"
+}
 
 
 def free_port() -> int:
@@ -32,10 +35,16 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+@contextmanager
 def connect(host: str, port: int, timeout: float = 5.0):
     sock = socket.create_connection((host, port), timeout=timeout)
     sock.settimeout(timeout)
-    return sock, sock.makefile("rwb", buffering=0)
+    stream = sock.makefile("rwb", buffering=0)
+    try:
+        yield sock, stream
+    finally:
+        stream.close()
+        sock.close()
 
 
 def command(stream, value: str) -> str:
@@ -79,10 +88,8 @@ def main() -> int:
         )
         try:
             wait_ready(process, host, port)
-
-            # The repository seeds six candidates. Add 64 synthetic candidates
-            # so the poll contains exactly 70 across four constituencies.
-            with connect(host, port) as (sock, stream):
+            # Six seeded candidates plus 64 synthetic candidates = 70.
+            with connect(host, port) as (_, stream):
                 for number in range(7, 71):
                     region = REGIONS[(number - 7) % len(REGIONS)]
                     response = command(
@@ -96,18 +103,10 @@ def main() -> int:
                 if not match or int(match.group(1)) != 70:
                     raise AssertionError(f"expected 70 candidates, got: {response}")
 
-            # Each worker gets a unique voter and votes for a candidate in the
-            # same region. A second vote from the same voter must be rejected.
             def cast(index: int) -> None:
                 region = REGIONS[index % len(REGIONS)]
-                candidate_number = 1 + (index % 4)
-                candidate_id = f"C00{candidate_number}" if candidate_number < 7 else f"C{candidate_number:03d}"
-                # Seed candidates C001..C006 map to North, North, South,
-                # South, East, West. Use the matching seeded candidate.
-                seeded = {"North": "C001", "South": "C003",
-                          "East": "C005", "West": "C006"}
-                candidate_id = seeded[region]
-                with connect(host, port) as (sock, stream):
+                candidate_id = SEEDED_CANDIDATES[region]
+                with connect(host, port) as (_, stream):
                     registered = command(stream, f"REGISTER LOAD{index:06d} 25 {region}")
                     if not registered.startswith("OK"):
                         raise AssertionError(f"registration failed: {registered}")
@@ -125,19 +124,18 @@ def main() -> int:
                     future.result()
             elapsed = time.monotonic() - started
 
-            with connect(host, port) as (sock, stream):
+            with connect(host, port) as (_, stream):
                 stats = command(stream, "STATS")
-                expected = f"TOTAL_VOTES_CAST={args.voters}"
-                if expected not in stats:
-                    raise AssertionError(f"vote count mismatch; expected {expected}: {stats}")
+                if f"TOTAL_VOTES_CAST={args.voters}" not in stats:
+                    raise AssertionError(f"vote count mismatch: {stats}")
                 if f"TOTAL_REGISTERED_VOTERS={args.voters}" not in stats:
                     raise AssertionError(f"voter count mismatch: {stats}")
-                print(f"PASS: 70 candidates")
-                print(f"PASS: {args.voters} registrations and votes")
+                print("PASS: exactly 70 candidates")
+                print(f"PASS: {args.voters} synthetic registrations and votes")
                 print(f"PASS: {args.voters} duplicate-vote rejections")
-                print(f"PASS: exact vote and registration totals")
+                print("PASS: exact registration and vote totals")
                 print(f"Elapsed voting workload: {elapsed:.2f}s")
-                print("PASS: isolated test data; repository data was not modified")
+                print("PASS: isolated temporary data; normal repository data untouched")
         finally:
             process.terminate()
             try:
