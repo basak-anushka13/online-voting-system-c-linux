@@ -60,7 +60,7 @@ run-client: client
 	./client 127.0.0.1 8080
 
 run-web: web-server
-	VOTING_BIND_ADDRESS=127.0.0.1 ./web-server 8081
+	VOTING_ADMIN_TOKEN="${VOTING_ADMIN_TOKEN:-LocalDemoAdminToken-ChangeThis-123456789}" VOTING_BIND_ADDRESS=127.0.0.1 ./web-server 8081
 
 demo-cert:
 	mkdir -p certs
