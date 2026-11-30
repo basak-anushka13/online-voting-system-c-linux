@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
         SSL_CTX_set_min_proto_version(tls_context, TLS1_2_VERSION);
         SSL_CTX_set_verify(tls_context, SSL_VERIFY_PEER, NULL);
         if (SSL_CTX_load_verify_locations(tls_context, ca_file, NULL) != 1) {
-            fprintf(stderr, "Could not load TLS CA certificate: %s\\n", ca_file);
+            fprintf(stderr, "Could not load TLS CA certificate: %s\n", ca_file);
             ERR_print_errors_fp(stderr);
             SSL_CTX_free(tls_context);
             close(fd);
@@ -110,17 +110,17 @@ int main(int argc, char **argv) {
         SSL_set_fd(tls, fd);
 
         if (SSL_connect(tls) != 1 || SSL_get_verify_result(tls) != X509_V_OK) {
-            fprintf(stderr, "TLS handshake or certificate verification failed\\n");
+            fprintf(stderr, "TLS handshake or certificate verification failed\n");
             ERR_print_errors_fp(stderr);
             SSL_free(tls);
             SSL_CTX_free(tls_context);
             close(fd);
             return 1;
         }
-        fprintf(stderr, "TLS connected; certificate verified (TLS %s)\\n",
+        fprintf(stderr, "TLS connected; certificate verified (TLS %s)\n",
                 SSL_get_version(tls));
     } else {
-        fprintf(stderr, "Connected without TLS (localhost/demo mode only). Set VOTING_TLS_CA to verify TLS.\\n");
+        fprintf(stderr, "Connected without TLS (localhost/demo mode only). Set VOTING_TLS_CA to verify TLS.\n");
     }
 
     fprintf(stderr, "Commands: REGISTER, AUTH, ADMIN, CANDIDATES, CANDIDATE ADD/REMOVE "
