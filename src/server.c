@@ -820,7 +820,14 @@ int main(int argc, char **argv) {
     setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
     struct sockaddr_in addr = {0};
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    const char *bind_env = getenv("VOTING_BIND_ADDRESS");
+    if (!bind_env || !*bind_env)
+        bind_env = "127.0.0.1";
+    if (inet_pton(AF_INET, bind_env, &addr.sin_addr) != 1) {
+        fprintf(stderr, "invalid VOTING_BIND_ADDRESS\\n");
+        close(listen_fd);
+        return 2;
+    }
     addr.sin_port = htons((unsigned short)port);
     if (bind(listen_fd, (struct sockaddr *)&addr, sizeof addr) < 0 ||
         listen(listen_fd, SERVER_BACKLOG) < 0) {
