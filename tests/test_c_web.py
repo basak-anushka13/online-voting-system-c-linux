@@ -114,7 +114,7 @@ class CWebDemoTests(unittest.TestCase):
         self.proc.terminate()
         self.proc.wait(timeout=5)
         env=os.environ.copy();env["VOTING_DB"]=os.path.join(self.tmp.name,"test.sqlite3");env["VOTING_ADMIN_TOKEN"]="test-admin-secret-0123456789abcdef"
-        self.proc=subprocess.Popen([os.path.join(ROOT,"web-server"),str(self.port)],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        type(self).proc=subprocess.Popen([os.path.join(ROOT,"web-server"),str(self.port)],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         for _ in range(80):
             try:
                 with urllib.request.urlopen(self.base+"/",timeout=.25): break
