@@ -49,7 +49,7 @@ Candidate changes require `ADMIN <token>` first, then `CANDIDATE ADD <id> <regio
 - `Client`: socket descriptor and peer IP address.
 - Fixed-capacity arrays hold up to 10,000 voters and 100 candidates. The demo uses linear lookup under a mutex; this is simple and appropriate for the sample scale, but a hash index or database index is better for larger registries.
 - `voters.csv` persists voter registry fields; `votes.csv` stores the vote ledger, request ID, receipt and cast epoch; `audit.log` stores UTC event time, voter reference, peer IP and event detail. Files are created under `VOTING_DATA_DIR` (default `data/`) with restrictive permissions.
-- The server fsyncs registration/vote appends before acknowledging them. Same request ID + same voter/candidate returns the same receipt after a reconnect/restart. Reusing a request ID for a different candidate is rejected.
+- The server fsyncs registration/vote appends before acknowledging them, rolls back a failed append, and trims an incomplete final record after an interrupted write before accepting new records. Same request ID + same voter/candidate returns the same receipt after a reconnect/restart. Reusing a request ID for a different candidate is rejected.
 - The receipt check confirms that a receipt exists and the voter can query their own participation state. It does not prove a real person's identity or prove that a person did not vote if they have lost their receipt.
 
 ## Test coverage
