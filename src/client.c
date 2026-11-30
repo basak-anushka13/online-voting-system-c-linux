@@ -177,6 +177,12 @@ int main(int argc, char **argv) {
                 got = read_line(fd, tls, response, sizeof response);
                 if (got <= 0) {
                     fprintf(stderr, "Incomplete report from server\n");
+                    if (tls) {
+                        SSL_shutdown(tls);
+                        SSL_free(tls);
+                    }
+                    if (tls_context)
+                        SSL_CTX_free(tls_context);
                     close(fd);
                     return 1;
                 }
