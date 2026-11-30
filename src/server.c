@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -50,7 +51,6 @@ static int record_vote(const char*voter,const char*candidate,const char*request_
 static int lookup_request(const char*request_id,const char*voter,const char*candidate,char receipt_out[33]){if(!request_id)return 0;FILE*f=fopen(vote_path,"r");if(!f)return 0;char line[320],v[64],c[64],r[96],receipt[33];int result=0;while(fgets(line,sizeof line,f)){int n=sscanf(line,"%63[^,],%63[^,],%95[^,],%32[0-9a-f]",v,c,r,receipt);if(n==4&&!strcmp(r,request_id)){result=(!strcmp(v,voter)&&!strcmp(c,candidate))?1:2;if(result==1)snprintf(receipt_out,33,"%s",receipt);break;}}fclose(f);return result;}
 static int verify_receipt(const char*receipt,long long*cast_at){FILE*f=fopen(vote_path,"r");if(!f)return 0;char line[320],v[64],c[64],r[96],stored[33];long long stamp=0;int found=0;while(fgets(line,sizeof line,f)){int n=sscanf(line,"%63[^,],%63[^,],%95[^,],%32[0-9a-f],%lld",v,c,r,stored,&stamp);if(n==5&&!strcmp(stored,receipt)){*cast_at=stamp;found=1;break;}}fclose(f);return found;}
 /* 1=same request already committed, 2=request ID reused for another vote, 0=not seen. */
-static int lookup_request(const char*request_id,const char*voter,const char*candidate){if(!request_id)return 0;FILE*f=fopen(vote_path,"r");if(!f)return 0;char line[256],v[64],c[64],r[96];int result=0;while(fgets(line,sizeof line,f)){int n=sscanf(line,"%63[^,],%63[^,\r\n],%95[^\r\n]",v,c,r);if(n==3&&!strcmp(r,request_id)){result=(!strcmp(v,voter)&&!strcmp(c,candidate))?1:2;break;}}fclose(f);return result;}
 static void load_votes(void){FILE*f=fopen(vote_path,"r");if(!f)return;char line[320],voter[64],candidate[64];while(fgets(line,sizeof line,f)){int fields=sscanf(line,"%63[^,],%63[^,]",voter,candidate);if(fields!=2)continue;int vi=find_voter(voter),ci=find_candidate(candidate);if(vi>=0&&ci>=0&&!voters[vi].voted){voters[vi].voted=true;candidates[ci].votes++;total_votes++;}}fclose(f);}
 static int send_line(int fd,const char*s){size_t n=strlen(s),off=0;while(off<n){ssize_t r=send(fd,s+off,n-off,0);if(r<=0)return-1;off+=(size_t)r;}return 0;}
 static int sendf(int fd,const char*fmt,...){char out[RESPONSE_SIZE];va_list ap;va_start(ap,fmt);vsnprintf(out,sizeof out,fmt,ap);va_end(ap);return send_line(fd,out);}
