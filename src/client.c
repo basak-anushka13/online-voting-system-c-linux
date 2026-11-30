@@ -16,7 +16,7 @@ int main(int argc,char **argv){
     int rc=getaddrinfo(argv[1],argv[2],&hints,&res);if(rc){fprintf(stderr,"getaddrinfo: %s\n",gai_strerror(rc));return 1;}
     int fd=-1;for(struct addrinfo*p=res;p;p=p->ai_next){fd=socket(p->ai_family,p->ai_socktype,p->ai_protocol);if(fd>=0&&connect(fd,p->ai_addr,p->ai_addrlen)==0)break;if(fd>=0)close(fd);fd=-1;}freeaddrinfo(res);
     if(fd<0){perror("connect");return 1;}
-    fprintf(stderr,"Connected. Commands: REGISTER, AUTH, ADMIN, CANDIDATES, CANDIDATE ADD/REMOVE (admin), VOTE, STATUS, STATS, DASHBOARD, REPORT, QUIT\n");
+    fprintf(stderr,"Connected. Commands: REGISTER, AUTH, ADMIN, CANDIDATES, CANDIDATE ADD/REMOVE (admin), VOTE, MYVOTE, VERIFY, STATUS, STATS, DASHBOARD, REPORT, QUIT\n");
     char line[BUFFER_SIZE],response[RESPONSE_SIZE];
     while(fgets(line,sizeof line,stdin)){
         size_t n=strlen(line);if(!n)continue;if(line[n-1]!='\n'){fprintf(stderr,"Command too long\n");break;}
