@@ -14,6 +14,7 @@ clang-format -i \
     src/client.c \
     src/server.c \
     src/web_server.c \
+    src/tls_gateway.c \
     include/voting_common.h
 
 echo "Formatted C source files using .clang-format."
