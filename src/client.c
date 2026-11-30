@@ -36,7 +36,8 @@ static long field_value(const char *line, const char *key) {
 static int send_all(int fd, SSL *ssl, const char *buf, size_t len) {
     size_t sent = 0;
     while (sent < len) {
-        int n = ssl ? SSL_write(ssl, buf + sent, (int)((len - sent) > 16384 ? 16384 : len - sent)) : (int)send(fd, buf + sent, len - sent, 0);
+        int n = ssl ? SSL_write(ssl, buf + sent, (int)((len - sent) > 16384 ? 16384 : len - sent))
+                    : (int)send(fd, buf + sent, len - sent, 0);
         if (n <= 0)
             return -1;
         sent += (size_t)n;
@@ -117,10 +118,11 @@ int main(int argc, char **argv) {
             close(fd);
             return 1;
         }
-        fprintf(stderr, "TLS connected; certificate verified (TLS %s)\n",
-                SSL_get_version(tls));
+        fprintf(stderr, "TLS connected; certificate verified (TLS %s)\n", SSL_get_version(tls));
     } else {
-        fprintf(stderr, "Connected without TLS (localhost/demo mode only). Set VOTING_TLS_CA to verify TLS.\n");
+        fprintf(
+            stderr,
+            "Connected without TLS (localhost/demo mode only). Set VOTING_TLS_CA to verify TLS.\n");
     }
 
     fprintf(stderr, "Commands: REGISTER, AUTH, ADMIN, CANDIDATES, CANDIDATE ADD/REMOVE "
@@ -155,8 +157,12 @@ int main(int argc, char **argv) {
                 got = read_line(fd, tls, response, sizeof response);
                 if (got <= 0) {
                     fprintf(stderr, "Incomplete candidate list from server\n");
-                    if (tls) { SSL_shutdown(tls); SSL_free(tls); }
-                    if (tls_context) SSL_CTX_free(tls_context);
+                    if (tls) {
+                        SSL_shutdown(tls);
+                        SSL_free(tls);
+                    }
+                    if (tls_context)
+                        SSL_CTX_free(tls_context);
                     close(fd);
                     return 1;
                 }
@@ -192,8 +198,12 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "QUIT", 4))
             break;
     }
-    if (tls) { SSL_shutdown(tls); SSL_free(tls); }
-    if (tls_context) SSL_CTX_free(tls_context);
+    if (tls) {
+        SSL_shutdown(tls);
+        SSL_free(tls);
+    }
+    if (tls_context)
+        SSL_CTX_free(tls_context);
     close(fd);
     return 0;
 }
