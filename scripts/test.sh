@@ -38,6 +38,9 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 ./integration-test
+printf 'STATS\nQUIT\n' | ./client 127.0.0.1 "$PORT" >"$TMP/client.out"
+grep -q 'REGION name=' "$TMP/client.out"
+grep -q 'OK Bye' "$TMP/client.out"
 grep -q 'event=client_connected' "$VOTING_DATA_DIR/audit.log"
 grep -q '127.0.0.1' "$VOTING_DATA_DIR/audit.log"
 grep -q 'event=vote .*detail=accepted' "$VOTING_DATA_DIR/audit.log"
