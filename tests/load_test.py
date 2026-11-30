@@ -81,6 +81,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="voting-load-") as temp_dir:
         env = os.environ.copy()
         env["VOTING_DATA_DIR"] = str(Path(temp_dir) / "data")
+        env["VOTING_ADMIN_TOKEN"] = "load-test-admin-token"
         now = int(time.time())
         process = subprocess.Popen(
             [str(ROOT / "server"), str(port), str(now - 5), str(now + 3600)],
@@ -90,6 +91,9 @@ def main() -> int:
             wait_ready(process, host, port)
             # Six seeded candidates plus 64 synthetic candidates = 70.
             with connect(host, port) as (_, stream):
+                admin = command(stream, "ADMIN load-test-admin-token")
+                if not admin.startswith("OK"):
+                    raise AssertionError(f"admin authentication failed: {admin}")
                 for number in range(7, 71):
                     region = REGIONS[(number - 7) % len(REGIONS)]
                     response = command(
