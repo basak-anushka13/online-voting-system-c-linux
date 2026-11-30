@@ -3,7 +3,7 @@ CFLAGS ?= -D_GNU_SOURCE -std=c11 -Wall -Wextra -Wpedantic -O2 -pthread -Iinclude
 LDLIBS ?= -pthread
 WEB_LIBS ?= -lsqlite3 -lcrypto
 
-.PHONY: all clean test test-c test-web test-persistence test-load run-server run-client run-web
+.PHONY: all clean test test-c test-web test-persistence test-load test-scenario run-server run-client run-web
 
 all: server client web-server
 
@@ -32,6 +32,10 @@ test-persistence: server
 
 test-load: server
 	python3 ./tests/load_test.py --voters 1000
+
+# Explicit project acceptance scenario: 70 candidates and 120 synthetic votes.
+test-scenario: server
+	python3 ./tests/load_test.py --voters 120 --workers 16
 
 test: test-c test-web test-persistence test-load
 
