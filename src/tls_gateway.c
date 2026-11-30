@@ -104,7 +104,8 @@ static void relay_connection(SSL *ssl, int upstream_fd) {
         int max_fd = upstream_fd > SSL_get_fd(ssl) ? upstream_fd : SSL_get_fd(ssl);
         struct timeval timeout = {.tv_sec = 30, .tv_usec = 0};
 
-        int ready = select(max_fd + 1, &readable, NULL, NULL, &timeout);
+        int tls_pending = SSL_pending(ssl) > 0;
+        int ready = tls_pending ? 1 : select(max_fd + 1, &readable, NULL, NULL, &timeout);
         if (ready < 0) {
             if (errno == EINTR)
                 continue;
@@ -113,7 +114,7 @@ static void relay_connection(SSL *ssl, int upstream_fd) {
         if (ready == 0)
             break;
 
-        if (FD_ISSET(SSL_get_fd(ssl), &readable) || SSL_pending(ssl) > 0) {
+        if (tls_pending || FD_ISSET(SSL_get_fd(ssl), &readable)) {
             int count = SSL_read(ssl, buffer, sizeof buffer);
             if (count <= 0)
                 break;
