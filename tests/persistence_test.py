@@ -32,7 +32,8 @@ def session(port: int):
 
 
 def command(stream, text: str) -> str:
-    stream.write((text + "\n").encode("ascii"))
+    stream.write((text + "
+").encode("ascii"))
     result = stream.readline()
     if not result:
         raise RuntimeError(f"no response for {text}")
@@ -96,7 +97,9 @@ def main() -> int:
                 assert "TOTAL_REGISTERED_VOTERS=1" in stats, stats
             print("PASS: voter registration survives restart")
             print("PASS: recorded vote survives restart")
-            print("PASS: same request ID safely returns original success and same receipt after restart")\n            print("PASS: receipt can be independently checked without revealing candidate")\n            print("PASS: voter can verify own participation status")
+            print("PASS: same request ID safely returns original success and same receipt after restart")
+            print("PASS: receipt can be independently checked without revealing candidate")
+            print("PASS: voter can verify own participation status")
             print("PASS: request ID cannot be reused for a different candidate")
             print("PASS: new request ID cannot bypass one-vote rule")
             print("PASS: totals remain consistent after restart")
