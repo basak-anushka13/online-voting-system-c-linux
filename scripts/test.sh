@@ -13,6 +13,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 export VOTING_DATA_DIR="$TMP/data"
+export VOTING_ADMIN_TOKEN="integration-test-admin-token"
 export VOTING_TEST_PORT="$PORT"
 NOW=$(date +%s)
 ./server "$PORT" "$((NOW - 5))" "$((NOW + 600))" >"$TMP/server.out" 2>"$TMP/server.err" &
