@@ -134,6 +134,15 @@ int main(int argc, char **argv) {
     if (fd < 0) return EXIT_FAILURE;
     expect(fd, "dashboard availability", "DASHBOARD", "RESULT");
     close(fd);
+    fd = connect_server();
+    if (fd < 0) return EXIT_FAILURE;
+    expect(fd, "candidate changes require admin", "CANDIDATE ADD CTEST North Test Candidate", "ERROR");
+    expect(fd, "invalid admin token rejected", "ADMIN wrong-token", "ERROR");
+    expect(fd, "valid admin token accepted", "ADMIN integration-test-admin-token", "OK");
+    expect(fd, "admin can add candidate", "CANDIDATE ADD CTEST North Test Candidate", "OK");
+    expect(fd, "admin can remove unused candidate", "CANDIDATE REMOVE CTEST", "OK");
+    close(fd);
+
     puts("C integration tests passed");
     return EXIT_SUCCESS;
 }
